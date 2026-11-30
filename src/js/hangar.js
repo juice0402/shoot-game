@@ -124,7 +124,7 @@ const tutSlot=()=>save.load[0]?SHIPS[view].slots.findIndex((_,i)=>!save.load[i])
 function tutReset(){if(save.tut||!save.ships.standard.have)return;save.ships.standard.eq=emptyLoad('standard');setShip('standard');view='standard';persist();}
 /* はじめの案内の見た目：押す所（① 枠・② 一覧のレーザー・③ 向きの矢印・④ 出撃）のまわりだけ明るくし、ほかは暗くして押せなくする。
    指は押す所の下（入らなければ上）に置いて、押す所に向かって動かす。毎フレーム場所を合わせる（tut=1 で止まる） */
-const TUTB={d:''};
+const TUTB={d:'',tk:'',mv:0,mx:-999,my:-999};/* mv：案内の段が変わった・板が開いた／閉じた時刻（11/30 連打よけ） */
 function tutGuide(){
   const d=$('tutDim');let tg=null,tk='';
   if(!save.tut&&save.load&&!hangar.hidden&&$('shopSheet').hidden&&$('labSheet').hidden&&$('title').hidden&&$('howto').hidden){
@@ -135,8 +135,12 @@ function tutGuide(){
     else if(st===1){tg=$('slots').children[tutSlot()]||null;tk='t1';}
     else if(st===4){tg=$('launchBtn');tk='t4';}
   }
+  if(tk!==TUTB.tk){TUTB.tk=tk;tutMark();}
   if(!tg){if(!d.hidden)d.hidden=true;TUTB.d='';if(COMM.mode==='tip')commHide();return;}
   const r=tg.getBoundingClientRect();if(r.width<1){d.hidden=true;if(COMM.mode==='tip')commHide();return;}
+  /* 11/30 審査（iPad）で先に進めなかった：押す所が画面の外・ほかの物の下なら、幕を出さない（押せない幕で止めない） */
+  const hx=r.left+r.width/2,hy=r.top+r.height/2,hit=hx>=0&&hy>=0&&hx<innerWidth&&hy<innerHeight?document.elementFromPoint(hx,hy):null;
+  if(!hit||!(hit===tg||tg.contains(hit))){if(!d.hidden)d.hidden=true;TUTB.d='';return;}
   commTip(tk,r);
   if(d.hidden)d.hidden=false;
   const P=6,l=Math.round(r.left-P),t=Math.round(r.top-P),w=Math.round(r.width+P*2),h=Math.round(r.height+P*2),W=innerWidth,H=innerHeight;
@@ -148,7 +152,19 @@ function tutGuide(){
   f.classList.toggle('down',down);
   f.style.left=clamp(r.left+r.width/2,64,W-64)+'px';f.style.top=(down?t-fh-4:t+h+4)+'px';
 }
-function tutLoop(){tutGuide();if(!save.tut)requestAnimationFrame(tutLoop);else{$('tutDim').hidden=true;if(COMM.mode==='tip')commHide();}}
+/* 11/30：1回エラーが出ても止まらない（止まると幕と穴が古い場所のまま残って、どこも押せなくなる）。tutStart は何回呼んでもループは1つ */
+let tutOn=false;
+function tutLoop(){try{tutGuide();}catch(e){TUTB.d='';const d=$('tutDim');if(d)d.hidden=true;}
+  if(!save.tut)requestAnimationFrame(tutLoop);else{tutOn=false;$('tutDim').hidden=true;if(COMM.mode==='tip')commHide();}}
+function tutStart(){if(tutOn||save.tut)return;tutOn=true;requestAnimationFrame(tutLoop);}
+/* 11/30 連打：案内の段が変わって0.35秒のうちは、段を進めたタップと同じ所（48px 以内）のタップを受けない。
+   同じ指の連打が、開いたばかりの板・閉じたばかりの格納庫に入らないように。ほかの所へ指を動かして押すのはそのまま（通信の窓も） */
+const TUTGUARD=350,TAP={x:-999,y:-999};
+document.addEventListener('click',e=>{const x=e.clientX,y=e.clientY,real=e.detail>0;
+  const near=real&&Math.hypot(x-TUTB.mx,y-TUTB.my)<48,block=!save.tut&&!hangar.hidden&&near&&performance.now()-TUTB.mv<TUTGUARD&&!(e.target.closest&&e.target.closest('#comm'));
+  if(real){TAP.x=x;TAP.y=y;}
+  if(block){e.stopPropagation();e.preventDefault();}},{capture:true});
+function tutMark(){TUTB.mv=performance.now();TUTB.mx=TAP.x;TUTB.my=TAP.y;}
 /* ---------- 整備士の通信（11/17 しょーくん「吹き出しとキャラクターで世界観を守りつつ」「イメージはスターフォックスとかメタルギア」） ----------
    顔は MECH（ドット）。開くとザザッ → 文字は1字ずつ・口が動く・ピッ。
    セリフは TALK だけ。セリフの中だけは「！」と語りかけを使う（ほかの画面の文は言いきり。copy16 は TALK と #comm を見ない）
@@ -244,7 +260,7 @@ function renderStage(){const n=save.st||1,S=STAGES[n-1],op=stOpen(n);
 function stepStage(d){const n=clamp((save.st||1)+d,1,STAGES.length);if(n===(save.st||1))return;save.st=n;if(stOpen(n))persist();SFX.play('btn');renderEquip();
   if(!RM()){const si=document.querySelector('#stsel .stinfo');si.classList.remove('fxstr','fxstl');void si.offsetWidth;si.classList.add(d>0?'fxstr':'fxstl');}}/* 11/16 作りこみ：押した向きから入る */
 function viewShip(id){view=id;if(haveShip(id)){setShip(id);persist();}closeSheet();renderAll();}
-function stepShip(d){const i=SHIP_IDS.indexOf(view);viewShip(SHIP_IDS[(i+d+SHIP_IDS.length)%SHIP_IDS.length]);
+function stepShip(d){if(!save.tut)return;/* 11/30 はじめの案内のあいだは切りかえない（持っていない機体になると案内が消える） */const i=SHIP_IDS.indexOf(view);viewShip(SHIP_IDS[(i+d+SHIP_IDS.length)%SHIP_IDS.length]);
   if(!RM()){const c=d>0?'fxinr':'fxinl';['editor','slots'].forEach(id=>{const e=$(id);e.classList.remove('fxinr','fxinl');void e.offsetWidth;e.classList.add(c);});
     const cap=document.querySelector('#bay .shipcap');if(cap){cap.classList.remove('fxinr','fxinl');void cap.offsetWidth;cap.classList.add(c);}SFX.play('swish');}}/* 11/16 作りこみ4：押した向きから機体が入る */
 function renderAll(){
@@ -262,7 +278,7 @@ function openSheet(title,sub,c,onClose){
   sheet.textContent='';sheet.style.setProperty('--c',c||'var(--edge)');
   const h=el('h3');h.append(el('span',null,title));if(sub)h.append(el('small',null,sub));
   const x=el('button','x');x.appendChild(pixIcon('x',3));x.type='button';x.setAttribute('aria-label','とじる');x.addEventListener('click',closeSheet);h.appendChild(x);
-  const was=!sheetBg.hidden;sheet.appendChild(h);sheetBg.hidden=false;sheetOn=onClose||null;if(!was)SFX.play('sheet');
+  const was=!sheetBg.hidden;sheet.appendChild(h);sheetBg.hidden=false;tutMark();sheetOn=onClose||null;if(!was)SFX.play('sheet');
   if(!RM()){fxRestart(sheet,'fxside');if(!was)fxRestart(sheetBg,'fxbg');}/* 11/16 作りこみ：板は横からスッと */
   return sheet;
 }
@@ -285,7 +301,7 @@ function tilesIn(box,sel){
   items.forEach((e,k)=>{const r=rs[k];if(r.height<1||r.top>innerHeight+20)return;
     e.style.setProperty('--d',Math.min(0.4,(tops.indexOf(Math.round(r.top))+lefts.indexOf(Math.round(r.left)))*0.04)+'s');fxRestart(e,'fxtile');});
 }
-function closeSheet(){if(sheetBg.hidden)return;SFX.play('sheetx');
+function closeSheet(){if(sheetBg.hidden)return;SFX.play('sheetx');tutMark();
   if(!RM()){/* 11/16 作りこみ4：閉じるときは写しが横へスッと出ていく（中身はすぐ閉じる） */
     const g=sheetBg.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.classList.remove('fxbg');g.classList.add('fxclose');g.setAttribute('aria-hidden','true');
     const gs=g.firstElementChild;gs.classList.remove('fxside');gs.querySelectorAll('.fxtile').forEach(e=>e.classList.remove('fxtile'));document.body.appendChild(g);gs.scrollTop=sheet.scrollTop;setTimeout(()=>g.remove(),240);}
@@ -370,8 +386,8 @@ function openInfo(){
 }/* 11/16：つけている装備（見ればわかる）と記録は出さない（しょーくん） */
 
 /* 左右スワイプで機体を切りかえ */
-bay.addEventListener('pointerdown',e=>{swipe={id:e.pointerId,x:e.clientX,y:e.clientY};});
-bay.addEventListener('pointerup',e=>{if(!swipe||e.pointerId!==swipe.id)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+bay.addEventListener('pointerdown',e=>{const t=performance.now();/* 11/30：2本目の指が来たらスワイプにしない・古いのは捨てる */swipe=swipe&&swipe.id!==e.pointerId&&t-swipe.t<1000?null:{id:e.pointerId,x:e.clientX,y:e.clientY,t};});
+bay.addEventListener('pointerup',e=>{if(!swipe||e.pointerId!==swipe.id||performance.now()-swipe.t>1000){swipe=null;return;}const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){swipeAt=performance.now();stepShip(dx<0?1:-1);}});
 bay.addEventListener('pointercancel',()=>{swipe=null;});
 

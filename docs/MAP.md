@@ -39,6 +39,7 @@
 | sfx.js | 効果音 SFX（Web Audio。ac と comp を BGM と共有） |
 | bgm.js | BGM_STYLE・BGM_SG・BGM_VOL・7〜323 SONGS（`/* SONGS:BEGIN */`〜`END`・読まずに check_songs で点検）・325 BGM（play・kick・duck・reset・setStyle・check・render） |
 | hangar.js | 格納庫：44 drawEditor・68 snapAt・92 popAt・128 tutGuide・159 TALK（整備士のセリフ）・180 commShow・225 renderEquip・261 openSheet・270 fxRestart（countUp・rollNum・tilesIn も下に）・297 openList・324 openDir・339 openAim・364 openInfo・スワイプ |
+| （hangar.js の案内・11/30 #43） | tutStart（毎フレームの tutLoop を1つだけ・エラーでも止めない。起動・タイトルから格納庫へ）・tutGuide は押す所が elementFromPoint でとどかなければ幕を出さない・TUTGUARD（段が変わって0.35秒は同じ所のタップを受けない・tutMark）・案内のあいだは stepShip しない・スワイプは1本指で1秒以内 |
 | menus.js | 7 renderShop・77 renderLab・97 buyFx・図鑑・154 renderAch |
 | sortie.js | 出撃：25 calcCS（共通の数字）・91 startRun・敵の出し方・しかけ・当たり・ダメージ・敵の動き・弾 |
 | weapons.js | 攻撃の装備30種（近接・輪・投げた弾・追尾レーザー・砲台・衛星） |
