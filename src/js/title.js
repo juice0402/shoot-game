@@ -49,7 +49,7 @@ function showTitle(){pixWipe();commHide();BGM.play('title');
   hangar.hidden=true;sortie.hidden=true;$('howto').hidden=true;$('resetAsk').hidden=true;titleEl.hidden=false;
   titleBg();renderSnd();if(!tRaf){tLast=performance.now();tRaf=requestAnimationFrame(titleFrame);}
 }
-function toHangarFromTitle(){pixWipe();BGM.play('hangar');titleEl.hidden=true;$('howto').hidden=true;hangar.hidden=false;tutReset();view=save.cur;layoutEditor();const got=checkAch();renderAll();if(got.length)toast(got.length>2?'実績を'+got.length+'個達成 ＋'+got.reduce((n,x)=>n+x.g,0)+'G':achText(got));}
+function toHangarFromTitle(){pixWipe();BGM.play('hangar');titleEl.hidden=true;$('howto').hidden=true;hangar.hidden=false;tutReset();tutMark();tutStart();view=save.cur;layoutEditor();const got=checkAch();renderAll();if(got.length)toast(got.length>2?'実績を'+got.length+'個達成 ＋'+got.reduce((n,x)=>n+x.g,0)+'G':achText(got));}
 /* 音の ON・OFF：BGM（save.bgm）と効果音（save.snd）べつべつ */
 function sndLabel(k){return k==='bgm'?'BGM '+(bgmOn()?'ON':'OFF'):'SE '+(save.snd===false?'OFF':'ON');}
 function sndToggle(k){if(save.bgm===undefined)save.bgm=bgmOn();if(k==='bgm')save.bgm=!save.bgm;else save.snd=save.snd===false;persist();SFX.unlock();BGM.kick();SFX.play('btn');}

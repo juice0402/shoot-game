@@ -170,9 +170,9 @@ $('achBtn').addEventListener('click',openAch);$('achClose').addEventListener('cl
 $('shipPrev').addEventListener('click',()=>stepShip(-1));$('shipNext').addEventListener('click',()=>stepShip(1));
 $('stPrev').addEventListener('click',()=>stepStage(-1));$('stNext').addEventListener('click',()=>stepStage(1));
 $('infoBtn').addEventListener('click',openInfo);
-$('launchBtn').addEventListener('click',()=>{if(!haveShip(view))return;SFX.play('launch');commHide();if(!save.tut&&save.load.some(Boolean)){save.tut=1;persist();}/* はじめの案内は出撃で終わり */startRun();pixWipe(420);});
+$('launchBtn').addEventListener('click',()=>{if(!haveShip(view)||hangar.hidden)return;/* 11/30 連打で2回出撃しない */SFX.play('launch');commHide();if(!save.tut&&save.load.some(Boolean)){save.tut=1;persist();}/* はじめの案内は出撃で終わり */startRun();pixWipe(420);});
 if(window.ResizeObserver)new ResizeObserver(()=>{layoutEditor();renderSlots();}).observe(bay);
 else window.addEventListener('resize',()=>{layoutEditor();renderSlots();});
-{const im=el('img');im.alt='';im.src=FINGERURL;$('tfinger').prepend(im);}/* はじめの案内の指 */requestAnimationFrame(tutLoop);
+{const im=el('img');im.alt='';im.src=FINGERURL;$('tfinger').prepend(im);}/* はじめの案内の指 */tutStart();
 $('toTitle').appendChild(pixIcon('l',3));$('shipPrev').appendChild(pixIcon('l',3));$('shipNext').appendChild(pixIcon('r',3));$('stPrev').appendChild(pixIcon('l',3));$('stNext').appendChild(pixIcon('r',3));
 
