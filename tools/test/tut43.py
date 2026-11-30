@@ -4,6 +4,7 @@
   1. 連打（2本指と横に払う指もまぜる＝multi。Chromium は2本指が重なるとタップにならないので、そのあとふつうに押す）：新しいセーブで タイトル → 遊び方 → あいさつ → ①〜④ → 出撃 を、iPad の縦（アプリの拡大のあと 631×908）と横（1180×820）で
      押す所を連打（target）・画面のあちこちもまぜて連打（rand）・2本指で交互に（multi）して、40秒以内に出撃できる。エラーなし
      出撃のときに、スタンダード機にレーザーがついている（ほかの機体に切りかわっていない）
+  1b. 最初から＋連打：案内を終えたセーブで「最初から」→ 同じように連打して出撃まで（穴が画面の外に出たままにならない）
   2. 最初から：案内を終えたあと「最初から」→ あいさつ → ①の幕と穴が出る（前は毎フレームの案内が止まったままだった）
   3. 案内の中でエラーが出ても、毎フレームの案内が止まらず、最後まで進める
   4. 押す所が画面の外やほかの物の下なら幕を出さない（押せない幕で止めない）
@@ -22,7 +23,7 @@ STATE = """()=>{const v=id=>{const e=document.getElementById(id);return !!e&&!e.
  const d=document.getElementById('tutDim'),c=document.getElementById('comm');const h=v('tutDim')?d.children[0].getBoundingClientRect():null;
  return {title:v('title'),how:v('howto'),sortie:v('sortie'),wait:v('comm')&&/wait/.test(c.className),sheet:v('sheetBg'),
   hole:h?[h.left+h.width/2,h.top+h.height/2]:null,load:JSON.stringify(save.load),st:tutStep(),view:view}}"""
-EXPOSE = [("showTitle();gcSync();", "showTitle();gcSync();window.save=save;Object.defineProperty(window,'view',{get:()=>view});window.tutStep=tutStep;")]
+EXPOSE = [("showTitle();gcSync();", "showTitle();gcSync();Object.defineProperty(window,'save',{get:()=>save});Object.defineProperty(window,'view',{get:()=>view});window.tutStep=tutStep;")]
 
 def page(b, pp, w, h):
     ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
@@ -32,8 +33,11 @@ def page(b, pp, w, h):
     pg.goto('file://' + pp); pg.wait_for_timeout(400)
     return pg, errs
 
-def mash(b, pp, w, h, seed, mode, burst=8):
+def mash(b, pp, w, h, seed, mode, burst=8, reset=False):
     random.seed(seed); pg, errs = page(b, pp, w, h)
+    if reset:  # 案内を終えたあと「最初から」（11/30 しょーくんの iPad で止まった形）
+        pg.evaluate("localStorage.setItem('shoot-proto-v1',JSON.stringify({tut:1,howto:1}))"); pg.reload(); pg.wait_for_timeout(400)
+        pg.click('#resetBtn'); pg.click('#resetYes'); pg.click('#resetYes'); pg.wait_for_timeout(150)
     cdp = pg.context.new_cdp_session(pg) if mode == 'multi' else None
     def tap(x, y):
         if mode == 'multi':  # 2本指（1本目をおろす → 2本目をおろす → 2本目 → 1本目の順で上げる）と横に払う指をまぜてから、ふつうに押す
@@ -50,9 +54,12 @@ def mash(b, pp, w, h, seed, mode, burst=8):
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': T([(3, (x + dx, y))])})
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         pg.touchscreen.tap(x, y)
-    t0 = time.time(); last = None; lastchg = time.time()
+    t0 = time.time(); last = None; lastchg = time.time(); out = 0
     while time.time() - t0 < 40:
         s = pg.evaluate(STATE)
+        if s['hole'] and not (0 <= s['hole'][0] < w and 0 <= s['hole'][1] < h):
+            out += 1
+            if out > 40: pg.context.close(); return ('HOLE-OUT', round(time.time() - t0, 1), s, errs)
         if s['sortie']:
             r = ('ok', round(time.time() - t0, 1), s); pg.context.close(); return r + (errs,)
         key = json.dumps(s, sort_keys=True)
@@ -94,6 +101,13 @@ with sync_playwright() as p:
                 r = mash(b, pp, w, h, seed, mode)
                 good = r[0] == 'ok' and not r[3] and '"laser"' in r[2]['load'] and r[2]['view'] == 'standard'
                 ok(good, f'連打 {w}x{h} {mode} {seed}：{r[0]} {r[1]}秒' + ('' if good else ' ' + json.dumps(r[2], ensure_ascii=False)[:300] + ' ' + ' '.join(r[3][:2])))
+    # 1b. 最初から のあとに連打（しょーくんの iPad：砲台をつける画面で、吹き出しが前にあるのにどこも押せなくなった）
+    for (w, h) in [(631, 908), (1180, 820)]:
+        for mode in ('target', 'rand'):
+            for seed in range(3):
+                r = mash(b, pp, w, h, seed, mode, reset=True)
+                good = r[0] == 'ok' and not r[3] and '"laser"' in r[2]['load']
+                ok(good, f'最初から＋連打 {w}x{h} {mode} {seed}：{r[0]} {r[1]}秒' + ('' if good else ' ' + json.dumps(r[2], ensure_ascii=False)[:300] + ' ' + ' '.join(r[3][:2])))
     # 2. 最初から（案内を終えたセーブ → 最初から → あいさつ → ①）
     pg, errs = page(b, pp, 631, 908)
     pg.evaluate("localStorage.setItem('shoot-proto-v1',JSON.stringify({tut:1,howto:1}))"); pg.reload(); pg.wait_for_timeout(500)
