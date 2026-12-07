@@ -150,6 +150,7 @@ function endRun(clear,retreat){
   const gi=Math.floor(base*((1+0.15*R.pas.gold+R.bonus.gold)*R.sh.gold*R.cs.goldM-1)),total=base+gi;/* cs.goldM：研究所の商売・欲ばり（#12） */
   save.gold+=total;
   /* 記録（機体の解放に使う） */
+  const killBest=R.kills>0&&R.kills>(save.rec.bestKills||0);/* 12/7 レビューのお願い：1回の出撃でたおした数の自己ベスト（shoot_best と同じ数） */
   const rc=save.rec;if(clear)rc.clears++;rc.bosses+=R.bossKills;rc.goldTotal+=total;
   TYPES.forEach(t=>{if(R.tlv[t]>(rc.wmax[t]||0))rc.wmax[t]=R.tlv[t];});
   Object.keys(SUP).forEach(k=>{if(R.sup[k]>=SUP[k].max&&!rc.sup5.includes(k))rc.sup5.push(k);});
@@ -205,6 +206,7 @@ function endRun(clear,retreat){
     const su=overlay.querySelector('.sub.unl');if(su)fxRestart(su,'fxpop');
     if(gotl)setTimeout(()=>{if(gotl.isConnected)fxRestart(gotl,'fxpop');},end+120);}
   overlay.classList.toggle('over',overlay.scrollHeight>overlay.clientHeight+1);/* あふれるときだけ、ボタンを下にのこす */
+  if(killBest&&!retreat&&save.rec.runs>=3)setTimeout(()=>{if(!overlay.hidden&&!overlay.classList.contains('endg'))askReview();},2200);/* 12/7（ios-kobo#67）：3回以上出撃して自己ベストの結果の画面が落ち着いてから */
   };
   if(firstEnd)ending(result);else result();
 }

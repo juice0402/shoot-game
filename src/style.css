@@ -66,6 +66,9 @@ h1 small{font-size:14px;color:var(--dim);letter-spacing:.04em;margin-left:6px}
 .shipcap small{display:block;font-size:14px;color:var(--dim)}
 .navb{position:absolute;top:50%;z-index:3;width:44px;height:72px;margin-top:-36px;background:rgba(20,22,58,.88);border:3px solid var(--edge);display:grid;place-items:center;padding:0}
 #shipPrev{left:4px}#shipNext{right:4px}
+.gcb{display:contents}.gcb[hidden]{display:none}/* 12/7 Game Center（ios-kobo#67）：格納庫のすみにランキング（左上）と実績（右上）。ログインの人だけ・案内の間は出さない */
+.gcbtn{position:absolute;top:4px;z-index:3;width:40px;height:40px;background:rgba(20,22,58,.88);border:3px solid var(--edge);display:grid;place-items:center;padding:0}
+.gcbtn.l{left:4px}.gcbtn.r{right:4px}
 .dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;pointer-events:none}
 .dots i{width:9px;height:9px;background:var(--edge)}
 .dots i.on{background:var(--ink)}

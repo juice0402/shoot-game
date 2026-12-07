@@ -48,7 +48,7 @@
 | loop.js | 背景の星・12 update・描く道具 px2・80 PXG（描く回数をへらす包み・#34。ここだけで1つ）・161 draw・282 hud・289 frame |
 | levelup.js | 65 openLevelUp・98 pickChoice・122 openChest・えらんだあとの動き・146 endRun（結果）・エンディング・出撃の操作 |
 | shots.js | App Store のスクショの場面（11/24）。navigator.webdriver のときだけ、location.hash='shot=<名前>' で title・battle・levelup・boss・hangar・shop・lab を出す（shotSave＝見本のセーブ・shotRun＝出撃を決まったこま数進めて fxHold で止める）。ios-kobo の apps/shoot/app.json の台本から呼ぶ |
-| gamecenter.js | Game Center（11/26）：GC_ACH（ACH のうち15こ・id は shoot_＋小文字）・gcAch・gcScore（rec.bestKills）・gcSync（開いたとき・load・app-gamecenter）。呼ぶ所は checkAch（save.js）・出撃の結果（levelup.js）・起動（title.js） |
+| gamecenter.js | Game Center（11/26）：GC_ACH（ACH のうち15こ・id は shoot_＋小文字）・gcAch・gcScore（rec.bestKills）・gcSync（開いたとき・load・app-gamecenter）。呼ぶ所は checkAch（save.js）・出撃の結果（levelup.js）・起動（title.js） |。12/7（ios-kobo#67）：格納庫のすみ（.bay の左上・右上）のランキング・実績のボタン gcBtnsShow（ログインの人だけ・案内の間は出さない・renderAll と app-gamecenter で見なおす）と、レビューのお願い askReview（levelup.js の endRun：3回以上出撃して自己ベスト〔たおした数〕の結果の画面で2.2秒後）。テストは tools/test/gcbtn67.py
 | title.js | 4 titleBg（機体はボタンにかからない高さに）・35 pixWipe・48 showTitle・音の ON・OFF・遊び方・最初から（resetAsk の窓）・118 LOGO と drawLogo・起動（showTitle）・おわりの `})();` |
 
 ## 決まり
