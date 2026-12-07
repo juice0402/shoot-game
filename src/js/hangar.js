@@ -263,7 +263,7 @@ function viewShip(id){view=id;if(haveShip(id)){setShip(id);persist();}closeSheet
 function stepShip(d){if(!save.tut)return;/* 11/30 はじめの案内のあいだは切りかえない（持っていない機体になると案内が消える） */const i=SHIP_IDS.indexOf(view);viewShip(SHIP_IDS[(i+d+SHIP_IDS.length)%SHIP_IDS.length]);
   if(!RM()){const c=d>0?'fxinr':'fxinl';['editor','slots'].forEach(id=>{const e=$(id);e.classList.remove('fxinr','fxinl');void e.offsetWidth;e.classList.add(c);});
     const cap=document.querySelector('#bay .shipcap');if(cap){cap.classList.remove('fxinr','fxinl');void cap.offsetWidth;cap.classList.add(c);}SFX.play('swish');}}/* 11/16 作りこみ4：押した向きから機体が入る */
-function renderAll(){
+function renderAll(){gcBtnsShow();
   $('goldNum').textContent=save.gold;
   /* 11/16：トップの図鑑と実績の数（○/○）は出さない（中で見られる） */
   if(!haveShip(view)&&!SHIPS[view])view=save.cur;

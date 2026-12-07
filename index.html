@@ -75,6 +75,9 @@ h1 small{font-size:14px;color:var(--dim);letter-spacing:.04em;margin-left:6px}
 .shipcap small{display:block;font-size:14px;color:var(--dim)}
 .navb{position:absolute;top:50%;z-index:3;width:44px;height:72px;margin-top:-36px;background:rgba(20,22,58,.88);border:3px solid var(--edge);display:grid;place-items:center;padding:0}
 #shipPrev{left:4px}#shipNext{right:4px}
+.gcb{display:contents}.gcb[hidden]{display:none}/* 12/7 Game Center（ios-kobo#67）：格納庫のすみにランキング（左上）と実績（右上）。ログインの人だけ・案内の間は出さない */
+.gcbtn{position:absolute;top:4px;z-index:3;width:40px;height:40px;background:rgba(20,22,58,.88);border:3px solid var(--edge);display:grid;place-items:center;padding:0}
+.gcbtn.l{left:4px}.gcbtn.r{right:4px}
 .dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:8px;pointer-events:none}
 .dots i{width:9px;height:9px;background:var(--edge)}
 .dots i.on{background:var(--ink)}
@@ -453,6 +456,7 @@ small,.d,.d2,.d3,.sub,.stdesc,.sheet p,.overlay p,.howcard p{text-wrap:balance;w
     <button id="shipNext" class="navb" type="button" aria-label="次の機体"></button>
     <div class="lockbox" id="lockbox" hidden></div>
     <div class="dots" id="dots"></div>
+    <div class="gcb" id="gcBtns" hidden><button id="gcRank" class="gcbtn l" type="button" aria-label="ランキング"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd84a" d="M3 1h6v1H3zM2 2h8v3H2zM3 5h6v1H3zM4 6h4v1H4zM5 7h2v2H5zM3 9h6v2H3zM0 2h2v1H0zM0 3h1v1H0zM1 4h1v1H1zM10 2h2v1h-2zM11 3h1v1h-1zM10 4h1v1h-1z"/><path fill="#fff6c8" d="M3 2h1v2H3z"/><path fill="#b8860b" d="M3 10h6v1H3z"/></svg></button><button id="gcAchB" class="gcbtn r" type="button" aria-label="Game Center の実績"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ff5a6e" d="M3 0h2v4H3zM7 0h2v4H7z"/><path fill="#ffd84a" d="M4 4h4v1H4zM3 5h6v4H3zM4 9h4v1H4z"/><path fill="#fff6c8" d="M5 6h2v2H5z"/></svg></button></div>
     <p class="toast" id="note" aria-live="polite" hidden></p>
   </div>
 
@@ -2907,7 +2911,7 @@ function viewShip(id){view=id;if(haveShip(id)){setShip(id);persist();}closeSheet
 function stepShip(d){if(!save.tut)return;/* 11/30 はじめの案内のあいだは切りかえない（持っていない機体になると案内が消える） */const i=SHIP_IDS.indexOf(view);viewShip(SHIP_IDS[(i+d+SHIP_IDS.length)%SHIP_IDS.length]);
   if(!RM()){const c=d>0?'fxinr':'fxinl';['editor','slots'].forEach(id=>{const e=$(id);e.classList.remove('fxinr','fxinl');void e.offsetWidth;e.classList.add(c);});
     const cap=document.querySelector('#bay .shipcap');if(cap){cap.classList.remove('fxinr','fxinl');void cap.offsetWidth;cap.classList.add(c);}SFX.play('swish');}}/* 11/16 作りこみ4：押した向きから機体が入る */
-function renderAll(){
+function renderAll(){gcBtnsShow();
   $('goldNum').textContent=save.gold;
   /* 11/16：トップの図鑑と実績の数（○/○）は出さない（中で見られる） */
   if(!haveShip(view)&&!SHIPS[view])view=save.cur;
@@ -5052,6 +5056,7 @@ function endRun(clear,retreat){
   const gi=Math.floor(base*((1+0.15*R.pas.gold+R.bonus.gold)*R.sh.gold*R.cs.goldM-1)),total=base+gi;/* cs.goldM：研究所の商売・欲ばり（#12） */
   save.gold+=total;
   /* 記録（機体の解放に使う） */
+  const killBest=R.kills>0&&R.kills>(save.rec.bestKills||0);/* 12/7 レビューのお願い：1回の出撃でたおした数の自己ベスト（shoot_best と同じ数） */
   const rc=save.rec;if(clear)rc.clears++;rc.bosses+=R.bossKills;rc.goldTotal+=total;
   TYPES.forEach(t=>{if(R.tlv[t]>(rc.wmax[t]||0))rc.wmax[t]=R.tlv[t];});
   Object.keys(SUP).forEach(k=>{if(R.sup[k]>=SUP[k].max&&!rc.sup5.includes(k))rc.sup5.push(k);});
@@ -5107,6 +5112,7 @@ function endRun(clear,retreat){
     const su=overlay.querySelector('.sub.unl');if(su)fxRestart(su,'fxpop');
     if(gotl)setTimeout(()=>{if(gotl.isConnected)fxRestart(gotl,'fxpop');},end+120);}
   overlay.classList.toggle('over',overlay.scrollHeight>overlay.clientHeight+1);/* あふれるときだけ、ボタンを下にのこす */
+  if(killBest&&!retreat&&save.rec.runs>=3)setTimeout(()=>{if(!overlay.hidden&&!overlay.classList.contains('endg'))askReview();},2200);/* 12/7（ios-kobo#67）：3回以上出撃して自己ベストの結果の画面が落ち着いてから */
   };
   if(firstEnd)ending(result);else result();
 }
@@ -5201,6 +5207,13 @@ function gcAch(ids){if(typeof window.APP_ACHIEVE!=='function')return;for(const i
 function gcScore(){const n=Math.floor(save.rec.bestKills||0);if(n>0&&typeof window.APP_SCORE==='function'){try{window.APP_SCORE(n);}catch(e){}}}
 /* 取ってある実績と最高記録を全部送りなおす（開いたとき・Game Center にサインインしたとき） */
 function gcSync(){gcAch(Object.keys(save.ach).filter(id=>save.ach[id]));gcScore();}
+/* 12/7（ios-kobo#67）：格納庫のすみのランキング・実績のボタン。Game Center にログインしている人だけ（APP_GAMECENTER===true）・案内（チュートリアル）の間は出さない。工房では出ない */
+function gcBtnsShow(){const b=$('gcBtns');if(b)b.hidden=!(window.APP_GAMECENTER===true&&save.tut&&!tutOn);}
+$('gcRank').addEventListener('click',()=>{try{if(typeof window.APP_RANKING==='function')window.APP_RANKING();}catch(e){}});
+$('gcAchB').addEventListener('click',()=>{try{if(typeof window.APP_ACHIEVEMENTS==='function')window.APP_ACHIEVEMENTS();}catch(e){}});
+window.addEventListener('app-gamecenter',gcBtnsShow);
+/* レビューのお願い（12/7）：Apple の正式な評価の画面。アプリが同じ版で1回だけにしぼる。スクショの場面では呼ばない */
+function askReview(){if(navigator.webdriver&&/shot=/.test(location.hash))return;try{if(typeof window.APP_REVIEW==='function')window.APP_REVIEW();}catch(e){}}
 window.addEventListener('app-gamecenter',gcSync);window.addEventListener('load',gcSync);
 /* ---------- title・遊び方 ---------- */
 const titleEl=$('title'),tCv=$('titleCv'),tg=tCv.getContext('2d');
